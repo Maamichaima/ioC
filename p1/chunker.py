@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable
 
+import sys
+
 MAX_CHUNK_CHARS = 2000
 
 Range = tuple[int, int, str, str]
@@ -79,13 +81,14 @@ class Chunker:
 		return self.chunks
 
 
-chunker = Chunker("test.yaml")
+chunker = Chunker("demo/main.py")
 
 content = chunker.read_file()
 # print("-----content------")
 # print(content)
 print("-----ast_____")
-chunker.regex_implementation(content)
+chunker.ast_ipmlemtation(content)
+# chunker.regex_implementation(content)
 
 print("-------chunks-----")
 print("------------------")
