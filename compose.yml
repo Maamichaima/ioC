@@ -5,7 +5,7 @@ services:
       - "8080:11434"
     container_name: "ollama"
     volumes:
-      - ./ollama-models:/root/.ollama
+      - ~/goinfre/ollama-models:/root/.ollama
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -33,7 +33,7 @@ services:
     environment:
       - IS_PERSISTENT=TRUE
     volumes:
-      - ./chroma-db:/data
+      - ~/goinfre/chroma-db:/data
 
 
   app:
