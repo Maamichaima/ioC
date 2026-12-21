@@ -1,0 +1,12 @@
+
+# Kubernetes Deployment
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: ats-app
+  namespace: development
+  labels:
+    app: ats-app
+    environment: testing
+
