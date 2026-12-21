@@ -1,0 +1,6 @@
+# Validation command run by the IoC patch loop after a patch is applied.
+# {files} is replaced by the list of modified files.
+validate: "python -m py_compile {files}"
+
+# Stricter option once your loop works:
+# validate: "python -m unittest discover -s tests"

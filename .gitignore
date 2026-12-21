@@ -1,0 +1,4 @@
+__pycache__/
+ollama-models/
+chroma-db/
+.venv/
