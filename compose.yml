@@ -41,5 +41,6 @@ services:
       - chroma
       - ollama
     build: app/.
+    image: ioc:0.0.1
     volumes:
       - ./app:/home/app
