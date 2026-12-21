@@ -1,4 +1,4 @@
 __pycache__/
-ollama-models/*
-chroma-db/*
+ollama-models/
+chroma-db/
 .venv/
