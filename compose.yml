@@ -1,0 +1,24 @@
+services:
+  ollama:
+    image: alpine/ollama:0.40.25
+    ports:
+      - "8080:11434"
+    container_name: "ollama"
+    volumes:
+      - ./ollama-models:/root/.ollama
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve &
+
+        pid=$$!
+
+        while ! ollama list >/dev/null 2>&1; do
+          echo "Waiting for Ollama server to start..."
+          sleep 1
+        done
+
+        echo "Ollama is working! Pulling model..."
+        ollama pull all-minilm:l6-v2
+
+        wait $$pid
