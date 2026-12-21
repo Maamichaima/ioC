@@ -34,3 +34,12 @@ services:
       - IS_PERSISTENT=TRUE
     volumes:
       - ./chroma-db:/data
+
+
+  app:
+    depends_on:
+      - chroma
+      - ollama
+    build: app/.
+    volumes:
+      - ./app:/home/app
