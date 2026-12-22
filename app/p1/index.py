@@ -1,5 +1,6 @@
 from scanner import scan_project
 from chunker import Chunker
+from chromadb.utils.embedding_functions import OllamaEmbeddingFunction
 
 from pathlib import Path
 
@@ -35,11 +36,11 @@ def print_chunks(chunks):
     print("=" * 80)
 
 
-def load_model_embedder():
-    """all-MiniLM-L6-v2, downloaded once, then works offline."""
-    from sentence_transformers import SentenceTransformer
-    model = SentenceTransformer("all-MiniLM-L6-v2")
-    return lambda texts: model.encode(texts, normalize_embeddings=True).tolist()
+
+ollama_ef = OllamaEmbeddingFunction(
+    url="http://ollama:11434",
+    model_name="all-minilm:l6-v2",
+)
 
 class Index:
     def __init__(self, path: str, chunker, DB_path=None) -> None:
@@ -47,10 +48,13 @@ class Index:
         self.path: str = path
         self.chunker = chunker
         self.DB_path: str = DB_path
-        self.client = chromadb.PersistentClient(path=self.DB_path)
+        self.client = chromadb.HttpClient(
+            host="chroma",
+            port=8000
+        )
         self.collection = self.client.get_or_create_collection(
             "chunks",
-            embedding_function=None,                  # no hidden model download
+            embedding_function=ollama_ef,                  # no hidden model download
             metadata={"hnsw:space": "cosine"},
         )
         self.chunks = []
@@ -73,7 +77,6 @@ class Index:
         self.collection.upsert(
             ids=[c["id"] for c in chunks],
             documents=[c["text"] for c in chunks],
-            embeddings=[[0.0] * DIM for _ in chunks],   # placeholder until real embeddings
             metadatas=[{
                 "path": str(c["path"]),                 # str, not PosixPath
                 "name": c["name"],
@@ -86,7 +89,7 @@ class Index:
 
 if __name__ == "__main__":
     c = Chunker()
-    index = Index("./test/", c, "../chroma_db/")
+    index = Index("/home/app/p1/test", c)
     chunks = index.chunk_all()
     index.store(chunks)
 

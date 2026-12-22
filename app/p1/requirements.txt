@@ -1,8 +1,0 @@
-chromadb
-sentence-transformers
-watchdog
-pyyaml
-fastapi
-uvicorn
-rank_bm25
-httpx
