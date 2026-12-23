@@ -41,9 +41,29 @@ services:
       - chroma
       - ollama
     build: app/.
-    image: ioc:0.0.1
     container_name: "app"
+    image: ioc:0.0.1
     volumes:
       - ./app:/home/app
       - ./demo:/home/demo
-
+  
+  chroma-visualizer:
+    build:
+      context: ./chroma-visualizer
+    restart: unless-stopped
+    environment:
+      CHROMA_HOST: ${CHROMA_HOST:-}      # empty = read the volume below; set to a Chroma server's service name for HTTP mode
+      CHROMA_PORT: ${CHROMA_PORT:-8000}
+      CHROMA_PATH: /data/chroma_src
+      CHROMA_SNAPSHOT: "true"
+      STREAMLIT_SERVER_PORT: ${STREAMLIT_SERVER_PORT:-8501}
+    volumes:
+      - ~/goinfre/chroma-db:/data/chroma_src:ro  # the same volume the app writes, mounted read-only
+    ports:
+      - "8501:8501"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8501/_stcore/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s

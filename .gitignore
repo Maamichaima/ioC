@@ -2,3 +2,6 @@ __pycache__/
 ollama-models/
 chroma-db/
 .venv/
+.env
+.streamlit/
+.DS_Store

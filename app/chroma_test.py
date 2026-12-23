@@ -9,7 +9,7 @@ ollama_ef = OllamaEmbeddingFunction(
 client = HttpClient(host="chroma", port=8000)
 
 collection = client.get_or_create_collection(
-    name="test2",
+    name="test1",
     embedding_function=ollama_ef                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
 )
 
