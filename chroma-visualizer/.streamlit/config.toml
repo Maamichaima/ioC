@@ -1,0 +1,10 @@
+[server]
+headless = true
+address = "0.0.0.0"
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+primaryColor = "#4f8cff"
