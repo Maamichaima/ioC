@@ -67,9 +67,35 @@ class Indexer:
                 "name": c["name"],
                 "start": c["start"],
                 "end": c["end"],
-                "embedded": False,
             } for c in chunks],
         )
+
+    # def sync_file(path):
+    #     # 1. read the file; if it can't be read as text, stop (keep old chunks)
+    #     text = read_text(path)
+    #     if text is None:
+    #         return
+
+    #     # 2. cut it into chunks (each has id, text, hash, lines, kind)
+    #     chunks = chunker.chunk_file(path, text)
+
+    #     # 3. what does the store already have for this file?
+    #     existing = store.get_by_path(path)          # {id: hash}
+
+    #     # 4. remove chunks that no longer exist (function deleted or renamed)
+    #     new_ids = {c.id for c in chunks}
+    #     stale = [i for i in existing if i not in new_ids]
+    #     store.delete(ids=stale)
+
+    #     # 5. keep only new or edited chunks
+    #     todo = [c for c in chunks if existing.get(c.id) != c.hash]
+
+    #     # 6. embed those in one batch, then upsert
+    #     if todo:
+    #         vectors = embedder.embed([c.text for c in todo])
+    #         store.upsert(todo, vectors)
+
+    #     # 7. report counts: added, updated, removed, unchanged
 
 
 # if __name__ == "__main__":

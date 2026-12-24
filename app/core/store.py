@@ -11,10 +11,13 @@ class Chroma:
         self.client = HttpClient(host="chroma", port=8000)
 
     def create_collection(self, collection_name: str, metadata):
-        return self.client.get_or_create_collection(
+        self.chunks_collection = self.client.get_or_create_collection(
             name=collection_name,
             embedding_function=self.ollama_ef,
             metadata=metadata                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
         )
+
+        return self.chunks_collection
+
 
 
