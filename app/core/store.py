@@ -1,0 +1,20 @@
+from chromadb import HttpClient
+from chromadb.utils.embedding_functions import OllamaEmbeddingFunction
+
+class Chroma:
+    def __init__(self, emb_model_url="http://ollama:11434", emb_model_name="all-minilm:l6-v2"):
+        self.ollama_ef = OllamaEmbeddingFunction(
+            url=emb_model_url,
+            model_name=emb_model_name,
+        )
+
+        self.client = HttpClient(host="chroma", port=8000)
+
+    def create_collection(self, collection_name: str, metadata):
+        return self.client.get_or_create_collection(
+            name=collection_name,
+            embedding_function=self.ollama_ef,
+            metadata=metadata                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
+        )
+
+

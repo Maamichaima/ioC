@@ -52,7 +52,7 @@ services:
       context: ./chroma-visualizer
     restart: unless-stopped
     environment:
-      CHROMA_HOST: ${CHROMA_HOST:-}      # empty = read the volume below; set to a Chroma server's service name for HTTP mode
+      CHROMA_HOST: ${CHROMA_HOST:-chroma}      # empty = read the volume below; set to a Chroma server's service name for HTTP mode
       CHROMA_PORT: ${CHROMA_PORT:-8000}
       CHROMA_PATH: /data/chroma_src
       CHROMA_SNAPSHOT: "true"
