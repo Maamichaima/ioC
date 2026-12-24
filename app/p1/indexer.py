@@ -1,6 +1,7 @@
 from .scanner import scan_project
-
 from pathlib import Path
+import hashlib
+
 
 
 DIM = 384
@@ -33,11 +34,15 @@ def print_chunks(chunks):
     print("=" * 80)
 
 
+def hash_text(text: str) -> str:
+    text = text.replace("\r\n", "\n")
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
 class Indexer:
     def __init__(self, path: str, chunker, chroma) -> None:
-        # self.embeding_model = load_model_embedder()
         self.path: str = path
         self.chunker = chunker
+        self.emb_model_name = chroma.emb_model_name
         self.collection = chroma.create_collection(
             "chunks",
             {"hnsw:space": "cosine"},
@@ -67,6 +72,7 @@ class Indexer:
                 "name": c["name"],
                 "start": c["start"],
                 "end": c["end"],
+                "hash": hash_text(c["text"] + self.emb_model_name)
             } for c in chunks],
         )
 

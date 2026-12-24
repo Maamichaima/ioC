@@ -13,6 +13,7 @@ class Watcher:
         self.snapshot = {}
         self.delay = 1.0
         self.root = root
+        self.indexer = indexer
 
     def on_event(self, event):
         # if is_ignored(path):
@@ -41,6 +42,8 @@ class Watcher:
                 batch = {p: self.pending.pop(p)["event"] for p in ready}   # 1. take only the settled paths
             for path, event in batch.items():                              # 2. process outside the lock
                 print(f"path: {path}, event: {event}")
+                # if event.event_type == "created" or event.event_type == "modified":
+                #     self.indexer.sync_file(path)
                 # if event.event_type == "deleted" or not exists(path):
                 #     self.indexer.delete_file(path)
                 # else:

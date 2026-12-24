@@ -9,6 +9,7 @@ class Chroma:
         )
 
         self.client = HttpClient(host="chroma", port=8000)
+        self.emb_model_name = emb_model_name
 
     def create_collection(self, collection_name: str, metadata):
         self.chunks_collection = self.client.get_or_create_collection(
@@ -18,6 +19,12 @@ class Chroma:
         )
 
         return self.chunks_collection
+
+    def get_records(self, record_ids):
+        return self.chunks_collection.get(record_ids)
+
+    def delete_records(self, record_ids):
+        return self.chunks_collection.delete(record_ids)
 
 
 
