@@ -1,1 +1,2 @@
 - the chunker need to have max chunk size
+- add health check in all the service and make app service depends on them

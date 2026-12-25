@@ -1,7 +1,7 @@
 from .scanner import scan_project
 from pathlib import Path
 import hashlib
-from chunker import Chunker
+from .chunker import Chunker
 
 
 DIM = 384
@@ -39,66 +39,85 @@ def hash_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 class Indexer:
-    def __init__(self, root: str, chunker: Chunker, chroma) -> None:
-        self.root: str = root
+    def __init__(self, root, chunker: Chunker, chroma):
+        self.root = root
         self.chunker = chunker
-        self.emb_model_name = chroma.emb_model_name
-        self.collection = chroma.create_collection(
-            "chunks",
-            {"hnsw:space": "cosine"},
-        )
         self.chroma = chroma
-        self.chunks = []
+        self.emb_model_name = chroma.emb_model_name
+        self.collection = chroma.create_collection("chunks", {"hnsw:space": "cosine"})
 
+    def _hash(self, text):
+        return hash_text(text + self.emb_model_name)
 
-    def chunk_all(self):
-        root = Path(self.root).resolve()
-        self.chunks = []
+    def _metadata(self, c):
+        return {"path": str(c["path"]), "name": c["name"],
+                "start": c["start"], "end": c["end"], "hash": c["hash"]}
 
-        for path in scan_project(self.root):
-            rel = str(Path(path).resolve().relative_to(root))   # "test.py"
-            chunks = self.chunker.chunk(rel, root=str(root))    # needs the root change in chunker.py
-            self.chunks.extend(chunks)
-
-        return self.chunks
+    def _stored(self, path):
+        res = self.collection.get(where={"path": str(path)}, include=["metadatas"])
+        return dict(zip(res["ids"], res["metadatas"]))          # {id: metadata}
 
     def store(self, chunks):
         if not chunks:
             return
-        self.collection.upsert( # one for loop is all it needs
+        self.collection.upsert(
             ids=[c["id"] for c in chunks],
             documents=[c["text"] for c in chunks],
-            metadatas=[{
-                "path": str(c["path"]),
-                "name": c["name"],
-                "start": c["start"],
-                "end": c["end"],
-                "hash": hash_text(c["text"] + self.emb_model_name)
-            } for c in chunks],
+            metadatas=[self._metadata(c) for c in chunks],
         )
 
     def sync_file(self, path):
-        print(f"syncing {path}")
-        # 1. read the file; if it can't be read as text, stop (keep old chunks)
-        # text = read_text(path)
-        # if text is None:
-        #     return
-
-        # # 2. cut it into chunks (each has id, text, hash, lines, kind)
-        chunks = self.chunker.chunk(path, self.root)
+        try:
+            chunks = self.chunker.chunk(path, self.root)
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"cannot read {path}: {e}")
+            return
 
         for c in chunks:
-            record = self.chroma.get_records([c["id"]])
+            c["hash"] = self._hash(c["text"])
+
+        existing = self._stored(path)
+
+        new_ids = {c["id"] for c in chunks}
+        stale = [i for i in existing if i not in new_ids]
+        if stale:
+            self.collection.delete(ids=stale)
+
+        to_embed, moved = [], []
+        for c in chunks:
+            old = existing.get(c["id"])
+            if old is None or old["hash"] != c["hash"]:
+                to_embed.append(c)
+            elif (old["start"], old["end"]) != (c["start"], c["end"]):
+                moved.append(c)
+
+        # write only what changed
+        self.store(to_embed)
+        if moved:
+            self.collection.update(ids=[c["id"] for c in moved],
+                                   metadatas=[self._metadata(c) for c in moved])
+
+        print(f"synced {path}")
 
     def delete_res(self, path):
-        print(f"deleting {path}")
+        path = str(path)
+        self.collection.delete(where={"path": path})             # a single file
+        prefix = path.rstrip("/") + "/"                          # a folder
+        res = self.collection.get(include=["metadatas"])
+        ids = [i for i, m in zip(res["ids"], res["metadatas"]) if m["path"].startswith(prefix)]
+        if ids:
+            self.collection.delete(ids=ids)
+        print(f"deleted {path}")
 
-# if __name__ == "__main__":
-#     c = Chunker()
-#     index = Indexer("/home/app/p1/test", c)
-    # chunks = index.chunk_all()
-#     index.store(chunks)
+    def index_all(self):
+        root = Path(self.root).resolve()
+        seen = set()
+        for path in scan_project(self.root):
+            rel = str(Path(path).resolve().relative_to(root))
+            seen.add(rel)
+            self.sync_file(rel)
 
-#     print(index.collection.count())
-#     print(index.collection.get(where={"path": "test.py"})["ids"])
-#     print(index.collection.get(where={"name": "Employee"})["documents"])
+        # files deleted while the app was off
+        res = self.collection.get(include=["metadatas"])
+        for gone in {m["path"] for m in res["metadatas"]} - seen:
+            self.delete_file(gone)

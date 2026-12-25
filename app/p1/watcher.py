@@ -4,7 +4,7 @@ from .scanner import scan_project, is_ignored
 import threading
 import os
 
-from indexer import Indexer
+from .indexer import Indexer
 
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
@@ -58,8 +58,8 @@ class Watcher:
         self.observer.schedule(Handler(self), self.root, recursive=True)
         self.observer.start()
 
-        threading.Thread(target=self.poll_loop, daemon=True).start()
-        # threading.Thread(target=self.worker, daemon=True).start()
+        # threading.Thread(target=self.poll_loop, daemon=True).start()
+        threading.Thread(target=self.worker, daemon=True).start()
     
     # 3. the polling loop
     # def poll_loop(self):

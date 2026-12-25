@@ -10,7 +10,7 @@ if __name__ == "__main__":
     chunker = Chunker()
     indexer = Indexer(root=project_path, chunker=chunker, chroma=chroma)
 
-    chunks = indexer.chunk_all()
+    chunks = indexer.index_all()
     print("chunking done")
     indexer.store(chunks)
     print("storing done")

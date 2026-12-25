@@ -5,7 +5,6 @@ A tiny in-memory notes app, used as the target project for Inception-of-Context.
 ## Usage
 
 Each run starts with three sample notes (in-memory storage, nothing is saved).
-
     python main.py list
     python main.py add "Buy bread" --tag shopping
     python main.py search milk

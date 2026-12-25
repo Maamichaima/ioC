@@ -37,4 +37,4 @@ class Storage:
         if note_id in self._notes:
             del self._notes[note_id]
             return True
-        return False
+        return False 

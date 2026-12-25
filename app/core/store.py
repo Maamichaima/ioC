@@ -20,8 +20,10 @@ class Chroma:
 
         return self.chunks_collection
 
-    def get_records(self, record_ids):
-        return self.chunks_collection.get(record_ids)
+    def get_record(self, record_id):
+        # records = self.chunks_collection.get([record_id])
+        # if not records.is_empy
+        return self.chunks_collection.get(record_id)
 
     def delete_records(self, record_ids):
         return self.chunks_collection.delete(record_ids)
