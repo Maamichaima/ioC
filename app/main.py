@@ -6,9 +6,9 @@ from p1.watcher import Watcher
 if __name__ == "__main__":
     project_path = "/home/demo"
 
-    chorma = Chroma()
+    chroma = Chroma()
     chunker = Chunker()
-    indexer = Indexer(path=project_path, chunker=chunker, chroma=chorma)
+    indexer = Indexer(root=project_path, chunker=chunker, chroma=chroma)
 
     chunks = indexer.chunk_all()
     print("chunking done")
