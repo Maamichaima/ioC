@@ -18,12 +18,13 @@ class Watcher:
         self.indexer = indexer
         self.lock = threading.Lock()
 
-    def on_event(self, path, kind, isDirectory=False):
+    def on_event(self, path, kind):
         rel = os.path.relpath(path, self.root)
         # if is_ignored(rel):
         #     return
         with self.lock:
-            self.pending[rel] = {"kind": kind, "last_event": monotonic(), "is_directory": isDirectory}
+            print(f"{path} is {kind}")
+            self.pending[rel] = {"kind": kind, "last_event": monotonic()}
 
     # def poll(self):
     #     current = snapshot_files(self.root)
@@ -45,7 +46,7 @@ class Watcher:
             for rel, kind in batch.items():
                 try:
                     if kind == "deleted" or not exists(os.path.join(self.root, rel)):
-                        self.indexer.delete_res(rel)
+                        self.indexer.delete_file(rel)
                     else:
                         self.indexer.sync_file(rel)
                 except Exception as e:
@@ -81,11 +82,13 @@ class Handler(FileSystemEventHandler):
             self.watcher.on_event(event.src_path, "changed")
 
     def on_deleted(self, event):
-        self.watcher.on_event(event.src_path, "deleted", event.is_directory)
+        if not event.is_directory:
+            self.watcher.on_event(event.src_path, "deleted")
 
     def on_moved(self, event):
-        self.watcher.on_event(event.src_path, "deleted", event.is_directory)
-        self.watcher.on_event(event.dest_path, "changed", event.is_directory)
+        if not event.is_directory:
+            self.watcher.on_event(event.src_path, "deleted")
+            self.watcher.on_event(event.dest_path, "changed")
 
 # def snapshot_files(root):
 #     snap = {}

@@ -1,2 +1,3 @@
 - the chunker need to have max chunk size
 - add health check in all the service and make app service depends on them
+- do I need to let str(path) as it is already str

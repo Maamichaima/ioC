@@ -1,6 +1,6 @@
 # Notes demo app
 
-A tiny in-memory notes app, used as the target project for Inception-of-Context.
+A tiny in-memory notes app, used as the target project for Inception-of-Context. 
 
 ## Usage
 

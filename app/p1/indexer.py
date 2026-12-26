@@ -91,22 +91,20 @@ class Indexer:
             elif (old["start"], old["end"]) != (c["start"], c["end"]):
                 moved.append(c)
 
-        # write only what changed
         self.store(to_embed)
         if moved:
             self.collection.update(ids=[c["id"] for c in moved],
                                    metadatas=[self._metadata(c) for c in moved])
 
-        print(f"synced {path}")
+        print(f"{path} synced")
 
-    def delete_res(self, path):
-        path = str(path)
+    def delete_file(self, path):
         self.collection.delete(where={"path": path})             # a single file
-        prefix = path.rstrip("/") + "/"                          # a folder
-        res = self.collection.get(include=["metadatas"])
-        ids = [i for i, m in zip(res["ids"], res["metadatas"]) if m["path"].startswith(prefix)]
-        if ids:
-            self.collection.delete(ids=ids)
+        # prefix = path.rstrip("/") + "/"                          # a folder
+        # res = self.collection.get(include=["metadatas"])
+        # ids = [i for i, m in zip(res["ids"], res["metadatas"]) if m["path"].startswith(prefix)]
+        # if ids:
+        #     self.collection.delete(ids=ids)
         print(f"deleted {path}")
 
     def index_all(self):
