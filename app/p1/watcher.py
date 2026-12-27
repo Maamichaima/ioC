@@ -4,7 +4,7 @@ from .scanner import scan_project, is_ignored
 import threading
 import os
 
-from .indexer import Indexer
+from .index import Indexer
 
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler

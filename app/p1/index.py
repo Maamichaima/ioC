@@ -39,12 +39,13 @@ def hash_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 class Indexer:
-    def __init__(self, root, chunker: Chunker, chroma):
+    def __init__(self, root, chunker: Chunker, chroma, events):
         self.root = root
         self.chunker = chunker
         self.chroma = chroma
         self.emb_model_name = chroma.emb_model_name
         self.collection = chroma.create_collection("chunks", {"hnsw:space": "cosine"})
+        self.events = events
 
     def _hash(self, text):
         return hash_text(text + self.emb_model_name)
@@ -96,7 +97,9 @@ class Indexer:
             self.collection.update(ids=[c["id"] for c in moved],
                                    metadatas=[self._metadata(c) for c in moved])
 
-        print(f"{path} synced")
+        if self.events:
+            self.events.publish("synced", path=path, added=len(to_embed),
+                                moved=len(moved), removed=len(stale))
 
     def delete_file(self, path):
         self.collection.delete(where={"path": path})             # a single file
@@ -105,7 +108,8 @@ class Indexer:
         # ids = [i for i, m in zip(res["ids"], res["metadatas"]) if m["path"].startswith(prefix)]
         # if ids:
         #     self.collection.delete(ids=ids)
-        print(f"deleted {path}")
+        if self.events:
+            self.events.publish("deleted", path=path)
 
     def index_all(self):
         root = Path(self.root).resolve()
