@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inception-of-Context Architect</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1117; --panel: #161b22; --line: #252c36;
+    --text: #c9d1d9; --muted: #8b949e;
+    --accent: #58a6ff; --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+           padding: 10px 20px; border-bottom: 1px solid var(--line); }
+  .brand { font-weight: 600; font-size: 15px; }
+  .brand b { color: var(--accent); font-weight: 600; }
+  .brand span { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .badge { font: 12px var(--mono); background: var(--panel); border: 1px solid var(--line);
+           border-radius: 4px; padding: 2px 8px; color: var(--muted); }
+  .badge b { color: var(--text); font-weight: 500; }
+  .live { margin-left: auto; display: flex; align-items: center; gap: 6px;
+          font-size: 12px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
+  .live.on .dot { background: var(--ok); }
+
+  nav { display: flex; gap: 2px; padding: 0 20px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
+               padding: 10px 12px; font: inherit; cursor: pointer; white-space: nowrap; }
+  nav button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+  nav button:disabled { opacity: .4; cursor: not-allowed; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  main { max-width: 960px; margin: 0 auto; padding: 20px 16px 48px; }
+  .banner { background: #2d1517; border: 1px solid var(--bad); color: #ffa198;
+            border-radius: 6px; padding: 8px 12px; margin-bottom: 16px; }
+  [hidden] { display: none !important; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+           padding: 16px; margin-bottom: 16px; }
+  .panel h2 { margin: 0 0 12px; font-size: 11px; letter-spacing: .08em;
+              text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .empty { color: var(--muted); font-style: italic; margin: 0; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .card { background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+          padding: 10px 12px; min-width: 0; }
+  .card.hl { border-color: var(--accent); }
+  .card .k { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .card .v { font: 13px var(--mono); margin-top: 4px; overflow-wrap: anywhere; }
+  .card.hl .v { color: var(--accent); font-size: 20px; }
+
+  .frow { display: grid; grid-template-columns: 1fr auto 90px; gap: 12px; align-items: center;
+          width: 100%; text-align: left; background: none; border: 0; color: inherit;
+          padding: 5px 6px; border-radius: 4px; cursor: pointer; font: 12px var(--mono); }
+  .frow:hover { background: var(--bg); }
+  .frow .p { color: var(--muted); font-style: italic; overflow-wrap: anywhere; }
+  .frow.warn .n { color: var(--warn); }
+  .frow.bad .n, .frow.bad .p { color: var(--bad); }
+  .bar { height: 3px; background: var(--line); border-radius: 2px; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+
+  .feed { max-height: 320px; overflow: auto; font: 12px var(--mono); }
+  .item { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .item time { color: var(--muted); flex: none; }
+  .tag { flex: none; padding: 0 6px; border-radius: 3px; font-size: 11px; background: #1c2431; color: var(--accent); }
+  .tag.synced { background: #12261a; color: var(--ok); }
+  .tag.deleted { background: #2d1517; color: var(--bad); }
+  .item .path { overflow-wrap: anywhere; }
+  .item .detail { color: var(--muted); }
+
+  .files-layout { display: grid; grid-template-columns: 230px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 700px) { .files-layout { grid-template-columns: 1fr; } }
+  .flist { display: flex; flex-direction: column; gap: 2px; }
+  .flist button { display: flex; justify-content: space-between; gap: 8px; background: none; border: 0;
+                  color: var(--muted); text-align: left; padding: 5px 8px; border-radius: 4px;
+                  font: 12px var(--mono); cursor: pointer; }
+  .flist button:hover { background: var(--bg); }
+  .flist button[aria-current="true"] { background: #14233a; color: var(--text); }
+  .flist .c { color: var(--muted); flex: none; }
+
+  .vhead { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+           font: 12px var(--mono); color: var(--muted); padding-bottom: 8px; }
+  .code-box { border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; background: var(--bg); }
+  .chunk-head { background: #111c2e; color: var(--accent); font: 11px var(--mono);
+                padding: 2px 8px; border-top: 1px dashed #2a3b57; border-bottom: 1px dashed #2a3b57; }
+  .line { display: grid; grid-template-columns: 18px 44px 1fr; font: 12px/1.6 var(--mono); min-width: max-content; }
+  .line.in { background: rgba(88, 166, 255, .04); }
+  .line .mark { color: var(--accent); text-align: center; }
+  .line .no { color: var(--muted); text-align: right; padding-right: 12px; user-select: none; }
+  .line .code { white-space: pre; padding-right: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Inception-<b>of</b>-Context <span>Architect</span></div>
+  <div class="badge">chunks <b id="h-chunks">–</b></div>
+  <div class="badge">model <b id="h-models">–</b></div>
+  <div class="live" id="live" role="status"><i class="dot"></i><span id="live-text">Connecting</span></div>
+</header>
+
+<nav role="tablist" aria-label="Dashboard sections">
+  <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+  <button role="tab" data-tab="files" aria-selected="false">Files</button>
+  <button role="tab" disabled title="Not built yet">ChromaDB Explorer</button>
+  <button role="tab" disabled title="Part 2">Ask &amp; Retrieve</button>
+  <button role="tab" disabled title="Part 3">Patch Loop</button>
+</nav>
+
+<main>
+  <div class="banner" id="banner" hidden></div>
+
+  <section id="tab-overview" role="tabpanel">
+    <div class="panel">
+      <h2>Status</h2>
+      <div class="cards" id="cards"></div>
+    </div>
+    <div class="panel">
+      <h2>Indexed files</h2>
+      <div id="file-rows"><p class="empty">Loading…</p></div>
+    </div>
+    <div class="panel">
+      <h2>Live activity</h2>
+      <div class="feed" id="feed">
+        <p class="empty" id="feed-empty">No file activity yet. Edit a file in the target to see live updates.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-files" role="tabpanel" hidden>
+    <div class="panel">
+      <h2>Files in target</h2>
+      <p class="empty" style="margin-bottom:12px">Real content from disk, with the index's chunk boundaries marked as ▶. Click a file to inspect it.</p>
+      <div class="files-layout">
+        <div class="flist" id="flist"></div>
+        <div id="viewer"><p class="empty">Select a file.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+const $ = (s) => document.querySelector(s);
+const state = { files: [], selected: null };
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (k === "class") n.className = v;
+    else n.setAttribute(k, v);
+  }
+  n.append(...kids);              // strings become text nodes, so file content is never parsed as HTML
+  return n;
+}
+
+async function api(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(`${r.status} on ${path}`);
+  return r.json();
+}
+
+function showError(msg) {
+  const b = $("#banner");
+  b.hidden = !msg;
+  b.textContent = msg || "";
+}
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  for (const b of document.querySelectorAll("nav [data-tab]"))
+    b.setAttribute("aria-selected", String(b.dataset.tab === name));
+  $("#tab-overview").hidden = name !== "overview";
+  $("#tab-files").hidden = name !== "files";
+  history.replaceState(null, "", "#" + name);
+  if (name === "files") renderFileNav();
+}
+for (const b of document.querySelectorAll("nav [data-tab]"))
+  b.addEventListener("click", () => showTab(b.dataset.tab));
+
+/* ---------- overview ---------- */
+function renderStatus(s) {
+  $("#h-chunks").textContent = s.chunks;
+  $("#h-models").textContent = `${s.ask_model} / ${s.code_model}`;
+  const cards = [
+    ["Chunks indexed", s.chunks, true],
+    ["Target project", s.target],
+    ["Chroma", s.chroma],
+    ["Embedding model", s.embedding_model],
+    ["Ask model", s.ask_model],
+    ["Code model", s.code_model],
+    ["Ollama backend", s.ollama_url],
+  ];
+  $("#cards").replaceChildren(...cards.map(([k, v, hl]) =>
+    el("div", { class: "card" + (hl ? " hl" : "") },
+       el("div", { class: "k" }, k), el("div", { class: "v" }, String(v)))));
+}
+
+function renderFileRows() {
+  const box = $("#file-rows");
+  const files = state.files;
+  if (!files.length) { box.replaceChildren(el("p", { class: "empty" }, "No files found in the target project.")); return; }
+  const max = Math.max(1, ...files.map((f) => f.chunks));
+  box.replaceChildren(...files.map((f) => {
+    const onDisk = f.on_disk !== false;
+    const cls = !onDisk ? "bad" : f.chunks === 0 ? "warn" : "";
+    const label = !onDisk ? "orphaned" : `${f.chunks} chunk${f.chunks === 1 ? "" : "s"}`;
+    const hint = !onDisk ? "Chunks exist but the file is gone from disk"
+               : f.chunks === 0 ? "On disk but nothing indexed" : "Open in the Files tab";
+    return el("button", { class: "frow " + cls, title: hint, onclick: () => openFile(f.path) },
+      el("span", { class: "p" }, f.path),
+      el("span", { class: "n" }, label),
+      el("span", { class: "bar" }, el("i", { style: `width:${(f.chunks / max) * 100}%` })));
+  }));
+}
+
+/* ---------- live activity ---------- */
+const seen = new Set();
+function addActivity(ev) {
+  const key = `${ev.time}|${ev.type}|${ev.path}`;
+  if (seen.has(key)) return;               // a reconnect replays recent events
+  seen.add(key);
+  const empty = $("#feed-empty");
+  if (empty) empty.remove();
+
+  let detail = "";
+  if (ev.type === "synced") detail = `embedded ${ev.added} · moved ${ev.moved} · removed ${ev.removed}`;
+  const time = new Date(ev.time).toLocaleTimeString();
+  const feed = $("#feed");
+  feed.prepend(el("div", { class: "item" },
+    el("time", {}, time),
+    el("span", { class: "tag " + ev.type }, ev.type),
+    el("span", { class: "path" }, ev.path || ""),
+    el("span", { class: "detail" }, detail)));
+  while (feed.children.length > 100) feed.lastChild.remove();
+}
+
+/* ---------- files tab ---------- */
+function renderFileNav() {
+  $("#flist").replaceChildren(...state.files.map((f) =>
+    el("button", { "aria-current": String(f.path === state.selected), onclick: () => openFile(f.path) },
+      el("span", {}, f.path), el("span", { class: "c" }, String(f.chunks)))));
+}
+
+async function openFile(path) {
+  state.selected = path;
+  showTab("files");
+  await loadFile(path);
+}
+
+async function loadFile(path) {
+  try {
+    const f = await api(`/file?path=${encodeURIComponent(path)}`);
+    if (path === state.selected) renderViewer(f);
+  } catch (e) {
+    $("#viewer").replaceChildren(el("p", { class: "empty" }, `Cannot load ${path}: ${e.message}`));
+  }
+}
+
+function renderViewer(f) {
+  const lines = f.content.split("\n");
+  if (lines.at(-1) === "") lines.pop();
+  const starts = new Map();
+  f.chunks.forEach((c, i) => {
+    if (!starts.has(c.start)) starts.set(c.start, []);
+    starts.get(c.start).push([c, i + 1]);
+  });
+
+  const rows = [];
+  lines.forEach((text, i) => {
+    const n = i + 1;
+    for (const [c, num] of starts.get(n) || [])
+      rows.push(el("div", { class: "chunk-head" }, `chunk #${num} — ${c.name} — starts at line ${c.start}`));
+    const inChunk = f.chunks.some((c) => n >= c.start && n <= c.end);
+    rows.push(el("div", { class: "line" + (inChunk ? " in" : "") },
+      el("span", { class: "mark" }, starts.has(n) ? "▶" : ""),
+      el("span", { class: "no" }, String(n)),
+      el("span", { class: "code" }, text === "" ? " " : text)));
+  });
+
+  $("#viewer").replaceChildren(
+    el("div", { class: "vhead" },
+      el("span", {}, f.path),
+      el("span", {}, `${lines.length} lines · ${f.bytes} bytes · ${f.chunks.length} chunks`)),
+    lines.length
+      ? el("div", { class: "code-box" }, ...rows)
+      : el("p", { class: "empty" }, "Empty file."));
+  renderFileNav();
+}
+
+/* ---------- data refresh ---------- */
+async function refreshAll() {
+  try {
+    const [status, files] = await Promise.all([api("/status"), api("/files")]);
+    state.files = files;
+    renderStatus(status);
+    renderFileRows();
+    renderFileNav();
+    showError("");
+  } catch (e) {
+    showError(`Cannot reach the API (${e.message}). Retrying…`);
+  }
+}
+
+let refreshTimer = null;
+function scheduleRefresh(ev) {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    refreshAll();
+    if (ev && ev.path && ev.path === state.selected) loadFile(ev.path);
+  }, 250);
+}
+
+/* ---------- live connection (Server-Sent Events) ---------- */
+function setLive(on) {
+  $("#live").classList.toggle("on", on);
+  $("#live-text").textContent = on ? "Live" : "Offline";
+}
+
+function connect() {
+  const es = new EventSource("/events");     // the browser reconnects by itself after an error
+  es.onopen = () => { setLive(true); refreshAll(); };
+  es.onmessage = (e) => {
+    const ev = JSON.parse(e.data);
+    addActivity(ev);
+    scheduleRefresh(ev);
+  };
+  es.onerror = () => setLive(false);
+}
+
+/* ---------- start ---------- */
+showTab(location.hash === "#files" ? "files" : "overview");
+refreshAll();
+connect();
+</script>
+</body>
+</html>

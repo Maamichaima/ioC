@@ -46,6 +46,8 @@ services:
     volumes:
       - ./app:/home/app
       - ./demo:/home/demo
+    ports:
+      - "8888:8888"
   
   chroma-visualizer:
     build:
