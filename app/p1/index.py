@@ -67,7 +67,7 @@ class Indexer:
             metadatas=[self._metadata(c) for c in chunks],
         )
 
-    def sync_file(self, path):
+    def sync_file(self, path, booting = False):
         try:
             chunks = self.chunker.chunk(path, self.root)
         except (OSError, UnicodeDecodeError) as e:
@@ -93,11 +93,11 @@ class Indexer:
                 moved.append(c)
 
         self.store(to_embed)
-        if moved:
+        if moved and not booting:
             self.collection.update(ids=[c["id"] for c in moved],
                                    metadatas=[self._metadata(c) for c in moved])
 
-        if self.events:
+        if self.events and not booting:
             self.events.publish("synced", path=path, added=len(to_embed),
                                 moved=len(moved), removed=len(stale))
 
@@ -117,7 +117,7 @@ class Indexer:
         for path in scan_project(self.root):
             rel = str(Path(path).resolve().relative_to(root))
             seen.add(rel)
-            self.sync_file(rel)
+            self.sync_file(rel, True)
 
         # files deleted while the app was off
         res = self.collection.get(include=["metadatas"])

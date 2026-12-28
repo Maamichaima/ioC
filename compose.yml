@@ -43,6 +43,8 @@ services:
     build: app/.
     container_name: "app"
     image: ioc:0.0.1
+    ports:
+      - "8888:8888"
     volumes:
       - ./app:/home/app
       - ./demo:/home/demo
