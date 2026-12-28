@@ -4,14 +4,15 @@ import json
 import os
 from collections import Counter
 from pathlib import Path
+from .ollama import Ollama
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Body
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from p1.scanner import is_ignored, scan_project
 
-def create_app(indexer, events = None, static_dir: str = "dashboard") -> FastAPI:
+def create_app(indexer, ollama: Ollama, events = None, static_dir: str = "dashboard") -> FastAPI:
     """Build the app around objects created once in main.py (one client per process)."""
     app = FastAPI(title="Inception-of-Context")
     root = Path(indexer.root).resolve()
@@ -96,6 +97,35 @@ def create_app(indexer, events = None, static_dir: str = "dashboard") -> FastAPI
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
+
+    @app.post("/context")
+    async def retrieve_context(
+        context: str = Body(...),
+        top_k: int = Body(5, ge=1, le=100)
+    ):
+        res = collection.query(
+            query_texts=[context],
+            n_results=top_k,
+            include=["documents", "distances", "metadatas"]
+        )
+
+        chunks = sorted(
+            (
+                {"path": metadata["path"], "start": metadata["start"],
+                 "chunk": chunk, "similarity score": distance}
+                for chunk, distance, metadata in zip(res["documents"][0], res["distances"][0],
+                    res["metadatas"][0])
+            ),
+            key=lambda data: data["similarity score"] 
+        )
+
+        return chunks
+
+    @app.post("/ask")
+    async def ask(
+        message: str = Body(...)
+    ):
+        return ollama.ask_model(message)
 
     # ---- Dashboard files: mounted last so the routes above win -------------
     if os.path.isdir(static_dir):
