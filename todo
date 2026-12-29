@@ -3,3 +3,4 @@
 - do I need to let str(path) as it is already str
 - the watcher need to ignore some files
 - I need to add more data in the embedding to give it more context
+- get /chunks with pagination
