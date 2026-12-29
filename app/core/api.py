@@ -6,6 +6,8 @@ from collections import Counter
 from pathlib import Path
 from .ollama import Ollama
 
+from p2.generate import Generate
+
 from fastapi import FastAPI, HTTPException, Query, Body
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -99,33 +101,31 @@ def create_app(indexer, ollama: Ollama, events = None, static_dir: str = "dashbo
         )
 
     @app.post("/context")
-    async def retrieve_context(
-        context: str = Body(...),
-        top_k: int = Body(5, ge=1, le=100)
+    def retrieve_context(
+        query: str = Body(..., min_length=1),
+        top_k: int = Body(5, ge=1, le=20),
     ):
+        total = collection.count()
+        if total == 0:
+            return []
         res = collection.query(
-            query_texts=[context],
-            n_results=top_k,
-            include=["documents", "distances", "metadatas"]
+            query_texts=[query],
+            n_results=min(top_k, total),
+            include=["documents", "distances", "metadatas"],
         )
-
-        chunks = sorted(
-            (
-                {"path": metadata["path"], "start": metadata["start"],
-                 "chunk": chunk, "similarity score": distance}
-                for chunk, distance, metadata in zip(res["documents"][0], res["distances"][0],
-                    res["metadatas"][0])
-            ),
-            key=lambda data: data["similarity score"] 
-        )
-
-        return chunks
+        return [
+            {"id": i, "path": m["path"], "name": m["name"],
+            "start": m["start"], "end": m["end"],
+            "text": doc, "score": round(1 - dist, 4)}
+            for i, doc, dist, m in zip(res["ids"][0], res["documents"][0],
+                                    res["distances"][0], res["metadatas"][0])
+        ]
 
     @app.post("/ask")
     async def ask(
-        message: str = Body(...)
+        message: str = Body(..., embed=True)
     ):
-        return ollama.ask_model(message)
+        return Generate(collection, message, ollama)
 
     # ---- Dashboard files: mounted last so the routes above win -------------
     if os.path.isdir(static_dir):
