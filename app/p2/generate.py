@@ -16,9 +16,9 @@ def build_context_text(ret: dict) -> str:
     return "\n\n".join(formatted_chunks)
 
 
-def Generate(collection, question, ollama: Ollama):
+def Generate(collection, question, ollama: Ollama, top_k: int):
   print("Retriving....")
-  ret = Retrival(collection, question, 5)
+  ret = Retrival(collection, question, top_k)
   print("Retriving done")
   context_text = build_context_text(ret)
 
@@ -32,4 +32,7 @@ def Generate(collection, question, ollama: Ollama):
   {question}
   """
 
-  return ollama.ask(prompt)
+  return {
+     "answer": ollama.ask(prompt),
+     "chunks": ret
+  }
