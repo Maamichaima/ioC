@@ -11,11 +11,9 @@ class Ollama():
         host=ollama_url
     )
 
-  def ask(self, question: str):
+  def ask(self, messages: str):
     res = self.client.chat(
         model=self.ask_model,
-        messages=[
-            {'role': 'user', 'content': question}
-        ],
+        messages=messages,
     )
     return res.message.content
