@@ -123,10 +123,10 @@ def create_app(indexer, ollama: Ollama, events = None, static_dir: str = "dashbo
 
     @app.post("/ask")
     async def ask(
-        message: str = Body(..., min_length=1),
+        question: str = Body(..., min_length=1),
         top_k: int = Body(5, ge=1, le=20),
     ):
-        return Generate(collection, message, ollama, top_k)
+        return Generate(collection, question, ollama, top_k)
 
     # ---- Dashboard files: mounted last so the routes above win -------------
     if os.path.isdir(static_dir):

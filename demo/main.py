@@ -13,7 +13,7 @@ def seed(service: NoteService) -> None:
     service.create("Read about RAG", body="Embeddings and vector stores", tags=["study"])
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int: # modified main.py
     service = NoteService()
     seed(service)
     args = parse_args(argv)

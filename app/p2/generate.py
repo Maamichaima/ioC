@@ -42,6 +42,8 @@ def Generate(collection, question, ollama: Ollama, top_k: int):
 
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
 
+    res = ollama.ask(messages)
+
     return {
         "answer": ollama.ask(messages),
         "chunks": ret
