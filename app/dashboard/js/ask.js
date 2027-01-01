@@ -8,7 +8,7 @@ const history = [];
 // Keep the three buttons together so we can disable them during requests.
 const retrieveButton = $("#btn-retrieve");
 const askButton = $("#btn-ask");
-const resetButton = $("#btn-reset");
+// const resetButton = $("#btn-reset");
 
 // Display a message below the buttons.
 function setAskStatus(message, isError = false) {
@@ -22,7 +22,7 @@ function setAskStatus(message, isError = false) {
 function setBusy(busy) {
   retrieveButton.disabled = busy;
   askButton.disabled = busy;
-  resetButton.disabled = busy;
+  // resetButton.disabled = busy;
 }
 
 // Read and validate the user's question and k value.
@@ -186,5 +186,5 @@ function handleReset() {
 export function initAsk() {
   retrieveButton.addEventListener("click", handleRetrieve);
   askButton.addEventListener("click", handleAsk);
-  resetButton.addEventListener("click", handleReset);
+  // resetButton.addEventListener("click", handleReset);
 }
