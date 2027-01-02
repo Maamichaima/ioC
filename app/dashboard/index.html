@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inception-of-Context Architect</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">Inception-<b>of</b>-Context <span>Architect</span></div>
+    <div class="badge">chunks <b id="h-chunks">–</b></div>
+    <div class="badge">model <b id="h-models">–</b></div>
+    <div class="live" id="live" role="status">
+      <i class="dot"></i>
+      <span id="live-text">Connecting</span>
+    </div>
+  </header>
+
+  <nav role="tablist" aria-label="Dashboard sections">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="files" aria-selected="false">Files</button>
+    <button role="tab" disabled title="Not built yet">ChromaDB Explorer</button>
+    <button role="tab" data-tab="ask" title="Part 2">Ask &amp; Retrieve</button>
+    <button role="tab" title="Part 3">Patch Loop</button>
+  </nav>
+
+  <main>
+    <div class="banner" id="banner" hidden></div>
+
+    <section id="tab-overview" role="tabpanel">
+      <div class="panel">
+        <h2>Status</h2>
+        <div class="cards" id="cards"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Indexed files</h2>
+        <div id="file-rows">
+          <p class="empty">Loading…</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Live activity</h2>
+        <div class="feed" id="feed">
+          <p class="empty" id="feed-empty">No file activity yet. Edit a file in the target to see live updates.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-files" role="tabpanel" hidden>
+      <div class="panel">
+        <h2>Files in target</h2>
+        <p class="empty files-description">Real content from disk, with the index's chunk boundaries marked as ▶. Click a file to inspect it.</p>
+        <div class="files-layout">
+          <div class="flist" id="flist"></div>
+          <div id="viewer"><p class="empty">Select a file.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-ask" role="tabpanel" hidden>
+      <div class="panel">
+        <h2>Retrieve / ask</h2>
+        <textarea id="ask-q" rows="3" aria-label="Question"
+          placeholder="Ask about the code, e.g. explain how NoteService.search works"></textarea>
+        <div class="ask-controls">
+          <label>k <input id="ask-k" type="number" min="1" max="20" value="5"></label>
+          <button id="btn-retrieve" class="btn" type="button">Retrieve</button>
+          <button id="btn-ask" class="btn primary" type="button">Ask LLM</button>
+          <button id="btn-reset" class="btn" type="button">New conversation</button>
+          <span id="ask-status" class="status" role="status"></span>
+        </div>
+      </div>
+
+      <div class="panel" id="answer-panel" hidden>
+        <h2>Answer</h2>
+        <div id="ask-answer" class="answer"></div>
+      </div>
+
+      <div class="panel" id="sources-panel" hidden>
+        <h2 id="sources-title">Sources</h2>
+        <div id="ask-sources"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

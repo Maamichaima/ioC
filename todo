@@ -1,0 +1,7 @@
+* chunking - the chunker need to have max chunk size
+            - add hash in the chunking phase
+* compose - add health check in all the service and make app service depends on them
+- do I need to let str(path) as it is already str
+- the watcher need to ignore some files
+- I need to add more data in the embedding to give it more context
+- get /chunks with pagination

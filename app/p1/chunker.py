@@ -101,7 +101,7 @@ class Chunker:
                 "name": name,
                 "start": first + 1,
                 "end": last,
-                "text": "\n".join(lines[first:last]),
+                "text": "\n".join(line.strip() for line in lines[first:last]),
             })
         return chunks
 

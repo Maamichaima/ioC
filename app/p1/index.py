@@ -1,10 +1,8 @@
-from scanner import scan_project
-from chunker import Chunker
-from chromadb.utils.embedding_functions import OllamaEmbeddingFunction
-
+from .scanner import scan_project
 from pathlib import Path
+import hashlib
+from .chunker import Chunker
 
-import chromadb
 
 DIM = 384
 
@@ -36,40 +34,29 @@ def print_chunks(chunks):
     print("=" * 80)
 
 
+def hash_text(text: str) -> str:
+    text = text.replace("\r\n", "\n")
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
-ollama_ef = OllamaEmbeddingFunction(
-    url="http://ollama:11434",
-    model_name="all-minilm:l6-v2",
-)
-
-class Index:
-    def __init__(self, path: str, chunker, DB_path=None) -> None:
-        # self.embeding_model = load_model_embedder()
-        self.path: str = path
+class Indexer:
+    def __init__(self, root, chunker: Chunker, chroma, events):
+        self.root = root
         self.chunker = chunker
-        self.DB_path: str = DB_path
-        self.client = chromadb.HttpClient(
-            host="chroma",
-            port=8000
-        )
-        self.collection = self.client.get_or_create_collection(
-            "chunks",
-            embedding_function=ollama_ef,                  # no hidden model download
-            metadata={"hnsw:space": "cosine"},
-        )
-        self.chunks = []
+        self.chroma = chroma
+        self.emb_model_name = chroma.emb_model_name
+        self.collection = chroma.create_collection("chunks", {"hnsw:space": "cosine"})
+        self.events = events
 
+    def _hash(self, text):
+        return hash_text(text + self.emb_model_name)
 
-    def chunk_all(self):
-        root = Path(self.path).resolve()
-        self.chunks = []
+    def _metadata(self, c):
+        return {"path": str(c["path"]), "name": c["name"],
+                "start": c["start"], "end": c["end"], "hash": c["hash"]}
 
-        for path in scan_project(self.path):
-            rel = str(Path(path).resolve().relative_to(root))   # "test.py"
-            chunks = self.chunker.chunk(rel, root=str(root))    # needs the root change in chunker.py
-            self.chunks.extend(chunks)
-
-        return self.chunks
+    def _stored(self, path):
+        res = self.collection.get(where={"path": str(path)}, include=["metadatas"])
+        return dict(zip(res["ids"], res["metadatas"]))          # {id: metadata}
 
     def store(self, chunks):
         if not chunks:
@@ -77,22 +64,62 @@ class Index:
         self.collection.upsert(
             ids=[c["id"] for c in chunks],
             documents=[c["text"] for c in chunks],
-            metadatas=[{
-                "path": str(c["path"]),                 # str, not PosixPath
-                "name": c["name"],
-                "start": c["start"],
-                "end": c["end"],
-                "embedded": False,
-            } for c in chunks],
+            metadatas=[self._metadata(c) for c in chunks],
         )
 
+    def sync_file(self, path, booting = False):
+        try:
+            chunks = self.chunker.chunk(path, self.root)
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"cannot read {path}: {e}")
+            return
 
-if __name__ == "__main__":
-    c = Chunker()
-    index = Index("/home/app/p1/test", c)
-    chunks = index.chunk_all()
-    index.store(chunks)
+        for c in chunks:
+            c["hash"] = self._hash(c["text"])
 
-    print(index.collection.count())
-    print(index.collection.get(where={"path": "test.py"})["ids"])
-    print(index.collection.get(where={"name": "Employee"})["documents"])
+        existing = self._stored(path)
+
+        new_ids = {c["id"] for c in chunks}
+        stale = [i for i in existing if i not in new_ids]
+        if stale:
+            self.collection.delete(ids=stale)
+
+        to_embed, moved = [], []
+        for c in chunks:
+            old = existing.get(c["id"])
+            if old is None or old["hash"] != c["hash"]:
+                to_embed.append(c)
+            elif (old["start"], old["end"]) != (c["start"], c["end"]):
+                moved.append(c)
+
+        self.store(to_embed)
+        if moved and not booting:
+            self.collection.update(ids=[c["id"] for c in moved],
+                                   metadatas=[self._metadata(c) for c in moved])
+
+        if self.events and not booting:
+            self.events.publish("synced", path=path, added=len(to_embed),
+                                moved=len(moved), removed=len(stale))
+
+    def delete_file(self, path):
+        self.collection.delete(where={"path": path})             # a single file
+        # prefix = path.rstrip("/") + "/"                          # a folder
+        # res = self.collection.get(include=["metadatas"])
+        # ids = [i for i, m in zip(res["ids"], res["metadatas"]) if m["path"].startswith(prefix)]
+        # if ids:
+        #     self.collection.delete(ids=ids)
+        if self.events:
+            self.events.publish("deleted", path=path)
+
+    def index_all(self):
+        root = Path(self.root).resolve()
+        seen = set()
+        for path in scan_project(self.root):
+            rel = str(Path(path).resolve().relative_to(root))
+            seen.add(rel)
+            self.sync_file(rel, True)
+
+        # files deleted while the app was off
+        res = self.collection.get(include=["metadatas"])
+        for gone in {m["path"] for m in res["metadatas"]} - seen:
+            self.delete_file(gone)

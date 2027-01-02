@@ -6,7 +6,6 @@ import sys
 from notes.cli import dispatch, parse_args
 from notes.service import NoteService
 
-
 def seed(service: NoteService) -> None:
     """Fill the in-memory storage with a few sample notes."""
     service.create("Buy milk", body="Two liters, semi-skimmed", tags=["shopping"])
@@ -14,7 +13,7 @@ def seed(service: NoteService) -> None:
     service.create("Read about RAG", body="Embeddings and vector stores", tags=["study"])
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int: # modified main.py
     service = NoteService()
     seed(service)
     args = parse_args(argv)
